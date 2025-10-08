@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>محرر بوستر الانتخابات - استبدال دفعة</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    :root{--bg:#f5f8ff}
+    body{font-family:'Cairo',sans-serif;background:var(--bg);margin:0;padding:18px;display:flex;justify-content:center}
+    .wrap{width:100%;max-width:1100px;background:#fff;border-radius:10px;box-shadow:0 10px 30px rgba(10,20,40,0.08);padding:18px;direction:rtl}
+    h1{margin:0 0 8px 0;font-size:20px;color:#0b2d66}
+    .grid{display:grid;grid-template-columns:360px 1fr;gap:16px;align-items:start}
+    .panel{background:#fcfeff;padding:12px;border-radius:8px;border:1px solid #eef4ff}
+    label{display:block;margin:8px 0 4px;font-weight:700;color:#333}
+    input[type="text"], textarea, select{width:100%;padding:8px;border-radius:6px;border:1px solid #d6e3ff;font-size:15px;box-sizing:border-box}
+    input[type="file"]{width:100%}
+    .small{font-size:13px;color:#666;margin-top:6px}
+    .row{display:flex;gap:8px;align-items:center}
+    button{background:#1259c6;color:#fff;border:0;padding:10px 14px;border-radius:8px;cursor:pointer}
+    button.secondary{background:#777}
+    canvas{width:100%;height:auto;border-radius:8px;border:1px solid #e6eefc;background:linear-gradient(180deg,#eaf6ff,#fff)}
+    .thumb{width:88px;height:88px;border-radius:8px;object-fit:cover;border:1px solid #ddd}
+    .center{text-align:center}
+    .note{font-size:13px;color:#555;margin-top:8px}
+    @media(max-width:900px){ .grid{grid-template-columns:1fr;}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>محرر بوستر الانتخابات — استبدال صور ونصوص دفعة</h1>
+    <p class="small">ارفع الصور وعدل النصوص ثم اضغط "تطبيق" لرسم الملصق. اضغط "تحميل" لحفظ PNG.</p>
+
+    <div class="grid">
+      <!-- لوحة التحكم -->
+      <div class="panel">
+        <label>الصور (استبدال)</label>
+
+        <label>صورة المرشح (دائرية)</label>
+        <div class="row">
+          <input id="portraitFile" type="file" accept="image/*">
+          <img id="portraitThumb" class="thumb" alt="معاينة">
+        </div>
+
+        <label>شعار / رمز (coin/logo)</label>
+        <div class="row">
+          <input id="coinFile" type="file" accept="image/*">
+          <img id="coinThumb" class="thumb" alt="معاينة">
+        </div>
+
+        <label>علم / خلفية دائرية</label>
+        <div class="row">
+          <input id="flagFile" type="file" accept="image/*">
+          <img id="flagThumb" class="thumb" alt="معاينة">
+        </div>
+
+        <label>صورة الرقم (رمز صوت)</label>
+        <div class="row">
+          <input id="numberFile" type="file" accept="image/*">
+          <img id="numberThumb" class="thumb" alt="معاينة">
+        </div>
+
+        <label>رمز القلم / شعار صغير</label>
+        <div class="row">
+          <input id="penFile" type="file" accept="image/*">
+          <img id="penThumb" class="thumb" alt="معاينة">
+        </div>
+
+        <hr>
+
+        <label>النصوص (استبدلها هنا)</label>
+        <label>اسم المرشح</label>
+        <input id="candidateName" type="text" placeholder="مثال: خالد صقر" value="خالد صقر">
+
+        <label>المركز/المنصب</label>
+        <input id="positionText" type="text" value="مرشح مجلس النواب 2025">
+
+        <label>الدائرة</label>
+        <input id="districtText" type="text" value="أبو المطامير - النوبارية - وادي النطرون">
+
+        <label>الشعار / سطر دعائي</label>
+        <input id="sloganText" type="text" value="ادعم مرشحك في انتخابات مجلس النواب">
+
+        <label>الرقم / الرمز</label>
+        <input id="symbolText" type="text" value="1">
+
+        <div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap;">
+          <button id="applyBtn">تطبيق (رسم الملصق)</button>
+          <button id="applyAllBtn" class="secondary">تطبيق واستبدال كل النصوص بنفس القيمة</button>
+          <button id="resetBtn" class="secondary">إعادة الافتراضيات</button>
+        </div>
+
+        <p class="note">ملاحظة: يمكنك أيضاً سحب صورك إلى حقول الملفات أو استخدام نفس أسماء الملفات إذا فتحت الملف من مجلد يحتوي عليها.</p>
+      </div>
+
+      <!-- معاينة والتحميل -->
+      <div>
+        <div class="panel center">
+          <canvas id="posterCanvas" width="1200" height="1600" aria-label="معاينة البوستر"></canvas>
+          <div style="margin-top:12px; display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
+            <button id="downloadBtn">تحميل الصورة كـ PNG</button>
+            <button id="drawBtn" class="secondary">إعادة رسم</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+/*
+  ملف تفاعلي: يستقبل صور من user file inputs ويعرضها على canvas
+  - دعم استبدال دفعة: زر applyAllBtn ينسخ النصوص المُدخلَة الى أماكن أخرى (لو احتاجت)
+  - تحميل PNG
+*/
+
+// عناصر DOM
+const portraitFile = document.getElementById('portraitFile');
+const coinFile = document.getElementById('coinFile');
+const flagFile = document.getElementById('flagFile');
+const numberFile = document.getElementById('numberFile');
+const penFile = document.getElementById('penFile');
+
+const portraitThumb = document.getElementById('portraitThumb');
+const coinThumb = document.getElementById('coinThumb');
+const flagThumb = document.getElementById('flagThumb');
+const numberThumb = document.getElementById('numberThumb');
+const penThumb = document.getElementById('penThumb');
+
+const candidateName = document.getElementById('candidateName');
+const positionText = document.getElementById('positionText');
+const districtText = document.getElementById('districtText');
+const sloganText = document.getElementById('sloganText');
+const symbolText = document.getElementById('symbolText');
+
+const applyBtn = document.getElementById('applyBtn');
+const applyAllBtn = document.getElementById('applyAllBtn');
+const resetBtn = document.getElementById('resetBtn');
+const drawBtn = document.getElementById('drawBtn');
+const downloadBtn = document.getElementById('downloadBtn');
+
+const canvas = document.getElementById('posterCanvas');
+const ctx = canvas.getContext('2d');
+
+// حامل الصور (كائن يحفظ الصور المحمّلة أو افتراضيات)
+const IMGS = {
+  portrait: null,
+  coin: null,
+  flag: null,
+  number: null,
+  pen: null
+};
+
+// --- مساعدة لتحويل File -> Image object ---
+function fileToImage(file, thumbElem){
+  return new Promise((resolve,reject)=>{
+    if(!file){ resolve(null); return; }
+    const reader = new FileReader();
+    reader.onload = e => {
+      const img = new Image();
+      img.onload = () => { if(thumbElem) thumbElem.src = e.target.result; resolve(img); };
+      img.onerror = reject;
+      img.src = e.target.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+// قراءة الملفات عند التغيير
+async function handleFileChange(inputElem, key, thumbElem){
+  const file = inputElem.files[0];
+  if(!file) return;
+  try{
+    const img = await fileToImage(file, thumbElem);
+    IMGS[key] = img;
+  }catch(e){
+    console.error('خطأ في تحميل الصورة', e);
+  }
+}
+
+portraitFile.addEventListener('change', ()=> handleFileChange(portraitFile,'portrait',portraitThumb));
+coinFile.addEventListener('change', ()=> handleFileChange(coinFile,'coin',coinThumb));
+flagFile.addEventListener('change', ()=> handleFileChange(flagFile,'flag',flagThumb));
+numberFile.addEventListener('change', ()=> handleFileChange(numberFile,'number',numberThumb));
+penFile.addEventListener('change', ()=> handleFileChange(penFile,'pen',penThumb));
+
+// زر: تطبيق الاستبدال ورسم الملصق
+applyBtn.addEventListener('click', drawPoster);
+
+// زر: تطبيق على "الكل" (مثال: ينسخ الشعار الى حقل آخر لو حابب)
+// هنا نكتفي بإعادة رسم مع النصوص الحالية — وظيفة هذه الزر يمكن تعديلها بسهولة
+applyAllBtn.addEventListener('click', ()=>{
+  // مثال عملي: لو تريد نسخ اسم المرشح إلى سطر الشعار تلقائياً:
+  // sloganText.value = candidateName.value + ' — صوت لرقم ' + symbolText.value;
+  // هنا سأقوم بتحديث الشعار تلقائياً كمثال: (يمكنك تعديل هذا السلوك)
+  sloganText.value = candidateName.value + ' — ادعمني رقم ' + symbolText.value;
+  drawPoster();
+});
+
+// إعادة التعيين للـ defaults
+resetBtn.addEventListener('click', ()=>{
+  candidateName.value = 'خالد صقر';
+  positionText.value = 'مرشح مجلس النواب 2025';
+  districtText.value = 'أبو المطامير - النوبارية - وادي النطرون';
+  sloganText.value = 'ادعم مرشحك في انتخابات مجلس النواب';
+  symbolText.value = '1';
+  // تفريغ الصور (لا تحذف المعاينات لكن تتركها افتراضية)
+  IMGS.portrait = null; IMGS.coin=null; IMGS.flag=null; IMGS.number=null; IMGS.pen=null;
+  portraitThumb.src = coinThumb.src = flagThumb.src = numberThumb.src = penThumb.src = '';
+  drawPoster();
+});
+
+// زر إعادة رسم منفصل
+drawBtn.addEventListener('click', drawPoster);
+
+// تحميل الصورة
+downloadBtn.addEventListener('click', ()=> {
+  const link = document.createElement('a');
+  link.download = 'poster_election.png';
+  link.href = canvas.toDataURL('image/png');
+  link.click();
+});
+
+// --- دالة رسم الملصق ---
+function drawPoster(){
+  // مسح
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  // خلفية تدريجية
+  const g = ctx.createLinearGradient(0,0,0,canvas.height);
+  g.addColorStop(0,'#eaf6ff');
+  g.addColorStop(1,'#ffffff');
+  ctx.fillStyle = g;
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+
+  // إذا لم توجد صورة علم، نرسم دائرة زرقاء فاتحة
+  const cx = canvas.width/2;
+  const flagRadius = 110;
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx,110,flagRadius,0,Math.PI*2);
+  ctx.closePath();
+  ctx.clip();
+  if(IMGS.flag){
+    // نملأ الدائرة بصورة العلم — نريد تغطية
+    const img = IMGS.flag;
+    // احسب مقياس بحيث يملأ الدائرة
+    const scale = Math.max((flagRadius*2)/img.width, (flagRadius*2)/img.height);
+    const w = img.width * scale, h = img.height * scale;
+    ctx.drawImage(img, cx - w/2, 110 - h/2, w, h);
+  } else {
+    ctx.fillStyle = '#cfeeff';
+    ctx.fillRect(cx-flagRadius, 0, flagRadius*2, flagRadius*2); // خلفية بسيطة لو لا صورة
+  }
+  ctx.restore();
+
+  // صورة المرشح على اليسار
+  const portraitW = 620;
+  const portraitH = 900;
+  const portraitX = 60;
+  const portraitY = 180;
+
+  // إطار ظل
+  ctx.fillStyle = 'rgba(0,0,0,0.06)';
+  roundRect(ctx, portraitX-8, portraitY-8, portraitW+16, portraitH+16, 12, true, false);
+
+  if(IMGS.portrait){
+    // نرسمها بملء الإطار
+    ctx.drawImage(IMGS.portrait, portraitX, portraitY, portraitW, portraitH);
+  } else {
+    // مكان مؤقت
+    ctx.fillStyle = '#eef6ff';
+    roundRect(ctx, portraitX, portraitY, portraitW, portraitH, 10, true, false);
+    ctx.fillStyle = '#9bbfe8';
+    ctx.font = 'bold 26px Cairo';
+    ctx.textAlign = 'center';
+    ctx.fillText('صورة المرشح', portraitX + portraitW/2, portraitY + portraitH/2);
+  }
+
+  // شعار العملة/اللوجو أعلى يمين
+  const coinW = 240; const coinH = 240;
+  const coinX = canvas.width - coinW - 80;
+  const coinY = 210;
+  if(IMGS.coin) ctx.drawImage(IMGS.coin, coinX, coinY, coinW, coinH);
+
+  // رقم و رمز
+  const numberW = 120; const numberH = 120;
+  const numberX = canvas.width - numberW - 120;
+  const numberY = portraitY + 700;
+  if(IMGS.number) ctx.drawImage(IMGS.number, numberX, numberY, numberW, numberH);
+  else {
+    // رسم دائرة رقم افتراضي
+    ctx.fillStyle = '#ffd94d';
+    ctx.beginPath(); ctx.ellipse(numberX+numberW/2, numberY+numberH/2, numberW/2, numberH/2, 0,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='#0b2d66'; ctx.font='bold 46px Cairo'; ctx.textAlign='center'; ctx.fillText(symbolText.value || '1', numberX+numberW/2, numberY+numberH/2 + 16);
+  }
+
+  // رمز القلم
+  const penW = 140; const penH = 140;
+  const penX = numberX - penW - 22;
+  const penY = numberY - 12;
+  if(IMGS.pen) ctx.drawImage(IMGS.pen, penX, penY, penW, penH);
+
+  // شريط نص كبير على اليمين
+  const rightX = portraitX + portraitW + 24;
+  const rightW = canvas.width - rightX - 60;
+  // خلفية شريط
+  ctx.fillStyle = 'rgba(18,89,198,0.09)';
+  roundRect(ctx, rightX, 520, rightW, 260, 14, true, false);
+
+  // نصوص: الاسم، المنصب، الدائرة
+  ctx.fillStyle = '#0b2d66';
+  ctx.textAlign = 'right';
+
+  ctx.font = 'bold 56px Cairo';
+  ctx.fillText(candidateName.value || 'اسم المرشح', canvas.width - 140, 480);
+
+  ctx.font = '28px Cairo';
+  ctx.fillText(positionText.value || 'المنصب', canvas.width - 140, 520);
+
+  ctx.font = '20px Cairo';
+  ctx.fillText(districtText.value || 'الدائرة', canvas.width - 140, 558);
+
+  // شريط دعائي أصفر
+  const ribbonW = 420; const ribbonH = 72;
+  const ribbonX = canvas.width - ribbonW - 120;
+  const ribbonY = 620;
+  ctx.fillStyle = '#ffdd00';
+  roundRect(ctx, ribbonX, ribbonY, ribbonW, ribbonH, 12, true, false);
+
+  ctx.fillStyle = '#0b2d66';
+  ctx.font = 'bold 28px Cairo';
+  ctx.textAlign = 'right';
+  ctx.fillText(sloganText.value || 'الشعار', ribbonX + ribbonW - 18, ribbonY + 44);
+
+  // نص صغير بجانب الرقم
+  ctx.fillStyle = '#444';
+  ctx.font = '18px Cairo';
+  ctx.textAlign = 'right';
+  ctx.fillText('رقم: ' + (symbolText.value || '1') + ' • رمز: القلم', canvas.width - 140, 740);
+
+  // شريط سفلي
+  const bandY = canvas.height - 140;
+  ctx.fillStyle = 'rgba(10,20,40,0.06)';
+  ctx.fillRect(0, bandY, canvas.width, 140);
+  ctx.fillStyle = '#0b2d66';
+  ctx.font = '24px Cairo';
+  ctx.textAlign = 'center';
+  ctx.fillText('انتخابات 2025 — اختر مُمثلك', canvas.width/2, bandY + 70);
+
+  // اظهار زر التحميل
+  downloadBtn.style.display = 'inline-block';
+}
+
+// دالة رسم مستديرة للمربعات
+function roundRect(ctx, x, y, w, h, r, fill, stroke){
+  if(typeof r === 'undefined') r = 6;
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+  if(fill) ctx.fill();
+  if(stroke) ctx.stroke();
+}
+
+// تحضير: إذا فتح المستخدم الملف من مجلدٍ يحتوي على صور باسم افتراضي، نحاول تحميلها تلقائياً (اختياري)
+const defaultNames = {
+  portrait: 'Khaled.jpg',
+  coin: 'Khaled_logo.jpg',
+  flag: 'egypt.webp',
+  number: 'number.webp',
+  pen: 'pen.jfif'
+};
+
+function tryLoadDefaults(){
+  // هذه محاولة تحميل صور من نفس مجلد الملف عبر URL (ستعمل لو فتحت الملف محلياً ويحتوي نفس الأسماء)
+  Object.entries(defaultNames).forEach(([k,filename])=>{
+    const img = new Image();
+    img.onload = () => {
+      IMGS[k] = img;
+      // نعطي معاينة مصغرة ايضا
+      const thumbEl = {portrait:portraitThumb,coin:coinThumb,flag:flagThumb,number:numberThumb,pen:penThumb}[k];
+      if(thumbEl) thumbEl.src = filename;
+      drawPoster();
+    };
+    img.onerror = ()=>{/* لا نعطل إذا لم توجد */};
+    img.src = filename;
+  });
+}
+
+// عند تحميل ملفات عبر input، نطبقها فوراً
+[portraitFile,coinFile,flagFile,numberFile,penFile].forEach(el=>{
+  el.addEventListener('change', ()=> {
+    // نحفظ الصورة ثم نعيد رسم
+    const map = {
+      portraitFile:'portrait', coinFile:'coin', flagFile:'flag', numberFile:'number', penFile:'pen'
+    };
+    handleFileChange(el, map[el.id], document.getElementById(map[el.id] + 'Thumb')).then(()=> drawPoster());
+  });
+});
+
+// رسم اولي ومحاولة تحميل افتراضيات
+window.addEventListener('load', ()=>{
+  tryLoadDefaults();
+  drawPoster();
+});
+
+</script>
+</body>
+</html>

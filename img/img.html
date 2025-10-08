@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="ar">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>تعديل ملصق - استبدال لوجو وصورة وأيقونة</title>
+  <style>
+    :root{
+      /* عدّل القيم التالية لضبط المواضع والحجوم */
+      --canvas-width: 420px;         /* عرض العرض النهائي */
+      --canvas-height: 900px;        /* ارتفاع العرض النهائي */
+
+      /*مواضع وحجم شعار مجلس النواب*/
+      --logo-w: 70px;
+      --logo-h: 70px;
+      --logo-left: 18px;  /* المسافة من اليسار */
+      --logo-top: 12px;   /* المسافة من الأعلى */
+
+      /*مواضع وحجم صورة خالد (ستُوضع فوق صورة عمرو الأصلية)
+        عدِّل هذه القيم لتغطي مكان الصورة القديمة*/
+      --person-w: 240px;
+      --person-h: 360px;
+      --person-left: 90px;
+      --person-top: 110px;
+
+      /*موضع وحجم أيقونة القلم (بدل الكتاب)*/
+      --pen-w: 56px;
+      --pen-h: 56px;
+      --pen-left: 70px;
+      --pen-top: 720px;
+
+      /*مقياس العرض عند شاشة أكبر*/
+    }
+
+    body{font-family: Tahoma, Arial, sans-serif; background:#f3f4f6; display:flex; align-items:center; justify-content:center; min-height:100vh; margin:0}
+    .frame{width:var(--canvas-width); background:#fff; box-shadow:0 6px 30px rgba(0,0,0,.12); padding:12px; border-radius:6px}
+    .preview{position:relative; width:100%; height:var(--canvas-height); overflow:hidden; background:#fff}
+
+    /* الصورة الأساسية (ملف Amr.jpg) */
+    .base-img{position:absolute; left:0; top:0; width:100%; height:100%; object-fit:cover}
+
+    /* لوجو مجلس النواب */
+    .logo{position:absolute; left:var(--logo-left); top:var(--logo-top); width:var(--logo-w); height:var(--logo-h); object-fit:contain}
+
+    /* صورة المرشح الجديد (Khaled.jpg) - موضوعة فوق المكان المخصص في التصميم) */
+    .person{position:absolute; left:var(--person-left); top:var(--person-top); width:var(--person-w); height:var(--person-h); object-fit:cover; border-radius:4px}
+
+    /* أيقونة القلم */
+    .pen{position:absolute; left:var(--pen-left); top:var(--pen-top); width:var(--pen-w); height:var(--pen-h); object-fit:contain}
+
+    /* أزرار الأدوات */
+    .controls{display:flex; gap:8px; margin-top:12px; justify-content:space-between; align-items:center}
+    .controls .left{display:flex; gap:8px}
+    button{background:#0b5fff;color:#fff;border:0;padding:8px 12px;border-radius:6px;cursor:pointer}
+    button.secondary{background:#6b7280}
+    label{font-size:13px;color:#111}
+
+    /* مدخلات سحب للتجربة السريعة */
+    .sliders{display:flex;flex-direction:column;gap:8px}
+    .row{display:flex;gap:6px;align-items:center}
+    input[type=range]{width:160px}
+
+    /* تعليمات صغيرة */
+    .note{font-size:12px;color:#444;margin-top:8px}
+
+    @media (min-width:900px){
+      :root{--canvas-width:360px}
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <h3 style="margin:6px 0 10px 0; text-align:center">معاينة - استبدال لوجو وصورة وأيقونة</h3>
+
+    <div class="preview" id="preview">
+      <!-- الصيغة الأصلية التي تريد التعديل عليها -->
+      <img src="Amr.jpg" alt="base" class="base-img" id="baseImg">
+
+      <!-- شعار مجلس النواب -->
+      <img src="Khaled_logo.jpg" alt="logo" class="logo" id="logoImg">
+
+      <!-- صورة المرشح الجديد (توضع فوق مكان الصورة القديمة) -->
+      <img src="Khaled.jpg" alt="new person" class="person" id="personImg">
+
+      <!-- أيقونة القلم -->
+      <img src="pen.jfif" alt="pen" class="pen" id="penImg">
+    </div>
+
+    <div class="controls">
+      <div class="left">
+        <button id="downloadBtn">تحميل صورة مدموجة (PNG)</button>
+        <button class="secondary" id="resetBtn">إعادة الضبط</button>
+      </div>
+      <div class="right">
+        <label>حفظ: الصور يجب أن تكون بنفس مجلد الصفحة (Amr.jpg, Khaled.jpg, Khaled_logo.jpg, pen.jfif)</label>
+      </div>
+    </div>
+
+    <div class="note">ملاحظة: يمكنك تحريك/تغيير الحجم سريعًا باستخدام المنزلقات أدناه ثم الضغط "تحميل" لإخراج PNG مدمج.</div>
+
+    <div style="margin-top:10px" class="sliders">
+      <div class="row"><label>شخص: حجم</label><input id="personScale" type="range" min="50" max="400" value="240"></div>
+      <div class="row"><label>شخص: يسار</label><input id="personLeft" type="range" min="0" max="220" value="90"></div>
+      <div class="row"><label>شخص: أعلى</label><input id="personTop" type="range" min="0" max="260" value="110"></div>
+
+      <div class="row"><label>لوجو: يسار</label><input id="logoLeft" type="range" min="0" max="260" value="18"></div>
+      <div class="row"><label>لوجو: أعلى</label><input id="logoTop" type="range" min="0" max="120" value="12"></div>
+
+      <div class="row"><label>قلم: يسار</label><input id="penLeft" type="range" min="0" max="280" value="70"></div>
+      <div class="row"><label>قلم: أعلى</label><input id="penTop" type="range" min="600" max="820" value="720"></div>
+    </div>
+
+  </div>
+
+  <script>
+    // عناصر
+    const personImg = document.getElementById('personImg');
+    const logoImg = document.getElementById('logoImg');
+    const penImg = document.getElementById('penImg');
+
+    // سلّيدر
+    const personScale = document.getElementById('personScale');
+    const personLeft = document.getElementById('personLeft');
+    const personTop = document.getElementById('personTop');
+    const logoLeft = document.getElementById('logoLeft');
+    const logoTop = document.getElementById('logoTop');
+    const penLeft = document.getElementById('penLeft');
+    const penTop = document.getElementById('penTop');
+
+    function applyVars(){
+      document.documentElement.style.setProperty('--person-w', personScale.value + 'px');
+      // height ratio ~ 1.5
+      document.documentElement.style.setProperty('--person-h', Math.round(personScale.value * 1.5) + 'px');
+
+      document.documentElement.style.setProperty('--person-left', personLeft.value + 'px');
+      document.documentElement.style.setProperty('--person-top', personTop.value + 'px');
+
+      document.documentElement.style.setProperty('--logo-left', logoLeft.value + 'px');
+      document.documentElement.style.setProperty('--logo-top', logoTop.value + 'px');
+
+      document.documentElement.style.setProperty('--pen-left', penLeft.value + 'px');
+      document.documentElement.style.setProperty('--pen-top', penTop.value + 'px');
+    }
+
+    [personScale, personLeft, personTop, logoLeft, logoTop, penLeft, penTop].forEach(el=>{
+      el.addEventListener('input', applyVars);
+    });
+
+    applyVars();
+
+    // زر إعادة الضبط
+    document.getElementById('resetBtn').addEventListener('click', ()=>{
+      personScale.value = 240; personLeft.value=90; personTop.value=110;
+      logoLeft.value=18; logoTop.value=12; penLeft.value=70; penTop.value=720;
+      applyVars();
+    });
+
+    // تحميل الصورة المدمجة كـ PNG
+    document.getElementById('downloadBtn').addEventListener('click', async ()=>{
+      const base = document.getElementById('baseImg');
+      const preview = document.getElementById('preview');
+
+      // نصنع canvas بنفس أبعاد المعاينة
+      const w = preview.clientWidth;
+      const h = preview.clientHeight;
+      const canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      const ctx = canvas.getContext('2d');
+
+      // ننتظر تحميل الصور (في حال لم تكن محمّلة)
+      function loadImg(src){
+        return new Promise((resolve,reject)=>{
+          const i = new Image();
+          i.crossOrigin = 'anonymous';
+          i.onload = ()=>resolve(i);
+          i.onerror = reject;
+          i.src = src;
+        })
+      }
+
+      try{
+        const [b, l, p, pen] = await Promise.all([
+          loadImg(base.src),
+          loadImg(logoImg.src),
+          loadImg(personImg.src),
+          loadImg(penImg.src)
+        ]);
+
+        // نرسم الخلفية (الصورة الأساسية) بمقياس العنصر
+        ctx.drawImage(b, 0, 0, w, h);
+
+        // نرسم صورة الشخص (نحسب الإحداثيات من CSS variables الحالية)
+        const get = (name)=>parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name));
+        const pW = get('--person-w');
+        const pH = get('--person-h');
+        const pL = get('--person-left');
+        const pT = get('--person-top');
+
+        ctx.drawImage(p, pL, pT, pW, pH);
+
+        // نرسم اللوجو
+        const lW = get('--logo-w');
+        const lH = get('--logo-h');
+        const lL = get('--logo-left');
+        const lT = get('--logo-top');
+        ctx.drawImage(l, lL, lT, lW, lH);
+
+        // نرسم القلم
+        const penW = get('--pen-w');
+        const penH = get('--pen-h');
+        const penL = get('--pen-left');
+        const penT = get('--pen-top');
+        ctx.drawImage(pen, penL, penT, penW, penH);
+
+        // تنزيل
+        const url = canvas.toDataURL('image/png');
+        const a = document.createElement('a');
+        a.href = url; a.download = 'final-poster.png';
+        document.body.appendChild(a); a.click(); a.remove();
+
+      }catch(err){
+        alert('حدث خطأ أثناء التحميل أو الدمج. تأكد أن أسماء الملفات صحيحة وأن المتصفح يسمح بتحميل الصور محليًا.');
+        console.error(err);
+      }
+
+    });
+  </script>
+</body>
+</html>

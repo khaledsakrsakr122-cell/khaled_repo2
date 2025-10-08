@@ -1,0 +1,84 @@
+
+<!doctype html>
+<html lang="ar">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>كارت انتخابي - تصميم 3 (شبّاك رمزي بسيط)</title>
+<style>
+body{font-family:Arial, Helvetica, sans-serif;background:#eef2f6;padding:26px;display:flex;align-items:center;justify-content:center;min-height:100vh}
+.wrapper{max-width:920px;width:100%}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.card{background:white;border-radius:12px;padding:16px;box-shadow:0 10px 30px rgba(13,38,63,0.06);direction:rtl;overflow:hidden}
+.card .top{display:flex;gap:10px;align-items:center}
+.card .top img.logo{width:64px;height:64px;border-radius:10px;object-fit:cover}
+.name{font-size:16px;font-weight:800}
+.small{color:#6d7b86;font-size:13px}
+.big-photo{margin-top:10px;height:180px;border-radius:8px;overflow:hidden}
+.big-photo img{width:100%;height:100%;object-fit:cover}
+.row{display:flex;gap:8px;align-items:center;margin-top:10px}
+.icon{width:44px;height:44px;border-radius:8px;background:#f3f6fa;display:flex;align-items:center;justify-content:center;font-weight:800}
+.vote{display:flex;flex-direction:column;justify-content:center;align-items:center;padding:8px;border-radius:10px;background:linear-gradient(180deg,#ffe9a8,#ffd55a)}
+.vote .num{font-size:22px;font-weight:900}
+.vote .txt{font-size:12px;font-weight:700}
+@media(max-width:880px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrapper" dir="rtl">
+  <div class="grid">
+    <div class="card">
+      <div class="top">
+        <img class="logo" src="Khaled_logo.jpg" alt="logo">
+        <div>
+          <div class="name">خالد صقر</div>
+          <div class="small">مرشح مجلس النواب 2025</div>
+        </div>
+        <div style="margin-left:auto;text-align:center">
+          <div style="font-weight:900">الرقم</div>
+          <div style="font-size:28px;font-weight:900">1</div>
+        </div>
+      </div>
+      <div class="big-photo"><img src="Khaled.jpg" alt="candidate"></div>
+      <div class="row">
+        <div class="icon"><img src="pen.jfif" style="width:36px;height:36px;object-fit:cover;border-radius:6px"></div>
+        <div>
+          <div style="font-weight:800">الرمز: القلم</div>
+          <div class="small">دائرة: أبو المطامير - النوبارية - وادى النطرون</div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div style="display:flex;align-items:center;gap:10px;justify-content:space-between">
+        <div>
+          <div style="font-weight:900;font-size:18px">ادعم مرشحك</div>
+          <div class="small">لانتخابات 2025 — مجلس النواب</div>
+        </div>
+        <img src="egypt.webp" style="height:54px;border-radius:6px">
+      </div>
+      <div style="margin-top:12px">
+        <p style="margin:0 0 6px;font-weight:800">الرسالة:</p>
+        <p class="small" style="margin:0">خدمة المجتمع — دعم مشاريع الشباب — تطوير التعليم</p>
+      </div>
+      <div style="margin-top:12px;display:flex;gap:10px;align-items:center">
+        <div class="vote"><div class="num">1</div><div class="txt">الخيار</div></div>
+        <div class="small">رمز الحملة: القلم</div>
+      </div>
+    </div>
+    <div class="card" style="display:flex;flex-direction:column;justify-content:space-between">
+      <div>
+        <div style="font-weight:900">معلومات سريعة</div>
+        <ul style="padding-left:18px;margin-top:8px">
+          <li class="small">اسم المرشح: خالد صقر</li>
+          <li class="small">الدائرة: أبو المطامير - النوبارية - وادى النطرون</li>
+          <li class="small">الرقم: 1 — الرمز: القلم</li>
+        </ul>
+      </div>
+      <div style="text-align:center;margin-top:8px">
+        <img src="number.webp" style="height:86px;border-radius:10px">
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

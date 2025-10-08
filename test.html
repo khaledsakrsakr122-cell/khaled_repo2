@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+  <meta charset="UTF-8">
+  <title>Test_Hooda</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.12/cropper.min.css">
+  <style>
+    body {
+      text-align: center;
+      font-family: 'Cairo', sans-serif;
+      direction: rtl;
+      background-color: #f0f0f0;
+      margin: 0;
+      padding: 20px;
+    }
+    .container {
+      margin: auto;
+      max-width: 1080px;
+      background: #fff;
+      padding: 20px;
+      border-radius: 10px;
+    }
+    .hidden { display: none; }
+    #preview {
+      width: 300px;
+      height: 300px;
+      margin: 10px auto;
+      overflow: hidden;
+      border: 1px solid #ccc;
+    }
+    #preview img { max-width: 100%; }
+    #finalCanvas {
+      border: 1px solid #ccc;
+      display: none;
+      max-width: 100%;
+      margin-top: 20px;
+    }
+    #downloadBtn, #goToPageBtn {
+      display: none;
+      margin: 10px 10px;
+      font-size: 18px;
+      text-decoration: none;
+      background-color: #4CAF50;
+      color: #fff;
+      padding: 10px 20px;
+      border-radius: 5px;
+    }
+    #downloadBtn:hover, #goToPageBtn:hover {
+      background-color: #45a049;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>ادعم مرشحك في انتخابات مجلس الشيوخ 2025</h2>
+    <img src="Khaled.jpg" alt="صورة المرشح" style="max-width: 100%; height: auto;">
+    <br><br>
+    <input type="text" id="nameInput" placeholder="اكتب اسمك هنا">
+    <br><br>
+    <input type="file" id="imageInput" accept="image/*">
+    <br><br>
+    <div id="cropperContainer" class="hidden">
+      <h3>قص صورتك</h3>
+      <div id="preview">
+        <img id="imagePreview" alt="معاينة">
+      </div>
+      <button id="cropBtn">اعتماد القص</button>
+    </div>
+    <button id="generateBtn" class="hidden">إنشاء كارت الدعم</button>
+    <canvas id="finalCanvas" width="1080" height="1350"></canvas>
+    <br>
+    <a id="downloadBtn" download="card.png">تحميل الكارت</a>
+    <a id="goToPageBtn" href="https://www.facebook.com/profile.php?id=61578096533832" target="_blank">زيارة صفحتنا</a>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.12/cropper.min.js"></script>
+  <script>
+    let cropper;
+    let croppedImageData;
+    const imageInput = document.getElementById('imageInput');
+    const cropperContainer = document.getElementById('cropperContainer');
+    const imagePreview = document.getElementById('imagePreview');
+    const cropBtn = document.getElementById('cropBtn');
+    const generateBtn = document.getElementById('generateBtn');
+    const finalCanvas = document.getElementById('finalCanvas');
+    const downloadBtn = document.getElementById('downloadBtn');
+    const goToPageBtn = document.getElementById('goToPageBtn');
+    const nameInput = document.getElementById('nameInput');
+
+    imageInput.addEventListener('change', function() {
+      const file = this.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        imagePreview.src = e.target.result;
+        cropperContainer.classList.remove('hidden');
+        if (cropper) cropper.destroy();
+        cropper = new Cropper(imagePreview, {
+          aspectRatio: 1,
+          viewMode: 2
+        });
+      };
+      reader.readAsDataURL(file);
+    });
+
+    cropBtn.addEventListener('click', function() {
+      if (!cropper) return;
+      const canvas = cropper.getCroppedCanvas({ width: 300, height: 300 });
+      croppedImageData = canvas.toDataURL('image/png');
+      cropperContainer.classList.add('hidden');
+      generateBtn.classList.remove('hidden');
+    });
+
+    generateBtn.addEventListener('click', function() {
+      if (!nameInput.value.trim()) {
+        alert("من فضلك اكتب اسمك");
+        return;
+      }
+      const ctx = finalCanvas.getContext('2d');
+      const bg = new Image();
+      bg.src = "support-bg_20250713_051106_٠٠٠٠.png";
+      const userImg = new Image();
+      userImg.src = croppedImageData;
+
+      let loaded = 0;
+      [bg, userImg].forEach(img => {
+        img.onload = () => {
+          loaded++;
+          if (loaded === 2) drawFinal(ctx, bg, userImg);
+        };
+      });
+    });
+
+    function drawFinal(ctx, bg, userImg) {
+      ctx.clearRect(0, 0, finalCanvas.width, finalCanvas.height);
+      ctx.drawImage(bg, 0, 0, finalCanvas.width, finalCanvas.height);
+
+      // موضع الدائرة في الأعلى
+      const imageX = (finalCanvas.width - 320) / 2;
+      const imageY = 80;  // مسافة صغيرة من الأعلى
+      const radius = 160;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(imageX + radius, imageY + radius, radius, 0, 2 * Math.PI);
+      ctx.closePath();
+      ctx.clip();
+      ctx.drawImage(userImg, imageX, imageY, 2 * radius, 2 * radius);
+      ctx.restore();
+
+      // كتابة الاسم تحت الدائرة بلون أزرق غامق
+      ctx.fillStyle = "#003366";
+      ctx.font = "bold 42px 'Cairo'";
+      ctx.textAlign = "center";
+      ctx.strokeStyle = "#fff";
+      ctx.lineWidth = 4;
+      ctx.strokeText(nameInput.value, finalCanvas.width / 2, imageY + 2 * radius + 40);
+      ctx.fillText(nameInput.value, finalCanvas.width / 2, imageY + 2 * radius + 40);
+
+      finalCanvas.style.display = "block";
+      downloadBtn.style.display = "inline-block";
+      goToPageBtn.style.display = "inline-block";
+      downloadBtn.href = finalCanvas.toDataURL("image/png");
+    }
+  </script>
+</body>
+</html>
+
+

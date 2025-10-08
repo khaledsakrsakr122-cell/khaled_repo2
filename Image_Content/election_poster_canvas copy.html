@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>ملف انتخابات - لوحة (Canvas)</title>
+  <style>
+    :root{--bg:#f4f8ff}
+    body{font-family: "Tahoma", "Arial", "Segoe UI", system-ui; background:var(--bg); margin:0; padding:18px; display:flex; gap:18px; align-items:flex-start; justify-content:center}
+    .card{width:100%;max-width:900px;background:white;padding:14px;border-radius:12px;box-shadow:0 8px 30px rgba(10,20,40,0.12)}
+    header{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+    h1{margin:0;font-size:20px}
+    p.small{margin:0;color:#555;font-size:13px}
+    canvas{width:100%;height:auto;border-radius:8px;background:linear-gradient(180deg,#e6f2ff,#dff5ff);display:block}
+    .controls{display:flex;gap:8px;margin-top:10px}
+    button{padding:8px 12px;border-radius:8px;border:0;background:#1259c6;color:white;cursor:pointer}
+    button.secondary{background:#888}
+    .note{font-size:12px;color:#666;margin-top:8px}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <header>
+      <div>
+        <h1>ملف التصميم - انتخابات</h1>
+        <p class="small">ضع كل الصور في نفس مجلد هذا الملف ثم افتح الملف في المتصفح.</p>
+      </div>
+    </header>
+
+    <canvas id="poster" width="1200" height="1600" aria-label="لوحة الانتخابات"></canvas>
+
+    <div class="controls">
+      <button id="downloadBtn">تحميل الصورة كـ PNG</button>
+      <button id="redrawBtn" class="secondary">إعادة رسم</button>
+    </div>
+
+    <p class="note">ملاحظة: اسماء الصور المستخدمة: <code>Khaled.jpg</code>, <code>Khaled_logo.jpg</code>, <code>egypt.webp</code>, <code>number.webp</code>, <code>pen.jfif</code>. ضعها في نفس المجلد مع هذا الملف.</p>
+  </div>
+
+<script>
+// صور المصادر - تأكد أن الملفات في نفس المجلد مع هذا الملف
+const sources = {
+  portrait: 'Khaled.jpg',
+  coin: 'Khaled_logo.jpg',
+  flag: 'egypt.webp',
+  number: 'number.webp',
+  pen: 'pen.jfif'
+};
+
+const canvas = document.getElementById('poster');
+const ctx = canvas.getContext('2d');
+
+function loadImage(src){
+  return new Promise((res,rej)=>{
+    const img = new Image();
+    img.onload = () => res(img);
+    img.onerror = e => rej(e);
+    img.src = src;
+  });
+}
+
+async function drawPoster(){
+  // clear
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  // background gradient
+  const g = ctx.createLinearGradient(0,0,0,canvas.height);
+  g.addColorStop(0,'#e6f6ff');
+  g.addColorStop(1,'#ffffff');
+  ctx.fillStyle = g;
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+
+  // load images in parallel
+  let imgs = {};
+  try{
+    const keys = Object.keys(sources);
+    const promises = keys.map(k => loadImage(sources[k]));
+    const results = await Promise.all(promises);
+    keys.forEach((k,i)=> imgs[k]=results[i]);
+  }catch(e){
+    console.error('فشل تحميل الصور:', e);
+    ctx.fillStyle='#c33'; ctx.font='20px Tahoma'; ctx.textAlign='center';
+    ctx.fillText('فشل تحميل الصور. تأكد أن أسماء الملفات صحيحة وموجودة في نفس المجلد.', canvas.width/2, canvas.height/2);
+    return;
+  }
+
+  // draw flag circle at top center
+  const flagSize = 220;
+  const flagX = canvas.width/2 - flagSize/2;
+  ctx.save();
+  // circle clip
+  const cx = canvas.width/2;
+  const cy = 110;
+  ctx.beginPath(); ctx.arc(cx,cy,flagSize/2,0,Math.PI*2); ctx.closePath(); ctx.clip();
+  // draw flag image filling the circle
+  ctx.drawImage(imgs.flag, flagX, 0, flagSize, flagSize);
+  ctx.restore();
+
+  // draw portrait on left half
+  const portraitW = 650;
+  const portraitH = 950;
+  const portraitX = 60;
+  const portraitY = 200;
+  // subtle frame
+  ctx.fillStyle='rgba(0,0,0,0.04)';
+  roundRect(ctx, portraitX-8, portraitY-8, portraitW+16, portraitH+16, 12, true, false);
+  // portrait
+  ctx.drawImage(imgs.portrait, portraitX, portraitY, portraitW, portraitH);
+
+  // right area - gold coin emblem near top-right
+  const coinW = 260;
+  const coinH = 260;
+  const coinX = canvas.width - coinW - 80;
+  const coinY = 220;
+  ctx.drawImage(imgs.coin, coinX, coinY, coinW, coinH);
+
+  // big number (badge) and pen symbol near bottom-right
+  const numberW = 120;
+  const numberH = 120;
+  const numberX = canvas.width - numberW - 120;
+  const numberY = portraitY + 700;
+  ctx.drawImage(imgs.number, numberX, numberY, numberW, numberH);
+
+  const penW = 140; const penH = 140;
+  const penX = numberX - penW - 20;
+  const penY = numberY - 10;
+  ctx.drawImage(imgs.pen, penX, penY, penW, penH);
+
+  // decorative ribbon behind texts
+  ctx.fillStyle = 'rgba(18,89,198,0.12)';
+  roundRect(ctx, portraitX + portraitW + 10, 520, canvas.width - (portraitX + portraitW) - 90, 240, 14, true, false);
+
+  // Candidate information text (Arabic) - use HTML-friendly fonts and rtl alignment
+  // We'll draw text aligned right so it reads properly visually.
+  ctx.fillStyle = '#0b2d66';
+  ctx.textAlign = 'right';
+
+  // Candidate name
+  ctx.font = 'bold 56px Tahoma, Arial';
+  ctx.fillText('خالد صقر', canvas.width - 140, 480);
+
+  // Position / Slogan
+  ctx.font = '28px Tahoma, Arial';
+  ctx.fillText('مرشح مجلس النواب 2025', canvas.width - 140, 520);
+
+  // District details (smaller)
+  ctx.font = '22px Tahoma, Arial';
+  ctx.fillText('عن دائرة: أبو المطامير - النوبارية - وادي النطرون', canvas.width - 140, 560);
+
+  // Call to action in a ribbon box
+  const ribbonX = canvas.width - 520;
+  const ribbonY = 620;
+  const ribbonW = 380;
+  const ribbonH = 70;
+  // ribbon background
+  ctx.fillStyle = '#ffdd00';
+  roundRect(ctx, ribbonX, ribbonY, ribbonW, ribbonH, 12, true, false);
+  // ribbon text
+  ctx.fillStyle = '#0b2d66';
+  ctx.font = 'bold 28px Tahoma, Arial';
+  ctx.fillText('ادعم مرشحك في انتخابات مجلس النواب', ribbonX + ribbonW - 18, ribbonY + 44);
+
+  // small footer text
+  ctx.fillStyle = '#444';
+  ctx.font = '18px Tahoma, Arial';
+  ctx.fillText('رقم: 1 • رمز: القلم', canvas.width - 140, 740);
+
+  // draw stars/footer decorative band
+  const bandY = canvas.height - 140;
+  ctx.fillStyle = 'rgba(10,20,40,0.06)';
+  ctx.fillRect(0, bandY, canvas.width, 140);
+  ctx.fillStyle = '#0b2d66';
+  ctx.font = '24px Tahoma, Arial';
+  ctx.textAlign = 'center';
+  ctx.fillText('انتخابات 2025 — اختر مُمثلك', canvas.width/2, bandY + 70);
+}
+
+function roundRect(ctx, x, y, w, h, r, fill, stroke){
+  if (typeof r === 'undefined') r = 5;
+  ctx.beginPath();
+  ctx.moveTo(x+r, y);
+  ctx.arcTo(x+w, y, x+w, y+h, r);
+  ctx.arcTo(x+w, y+h, x, y+h, r);
+  ctx.arcTo(x, y+h, x, y, r);
+  ctx.arcTo(x, y, x+w, y, r);
+  ctx.closePath();
+  if (fill) ctx.fill();
+  if (stroke) ctx.stroke();
+}
+
+// download function
+function downloadCanvas(){
+  // simple download of canvas as PNG
+  const link = document.createElement('a');
+  link.download = 'election_poster.png';
+  link.href = canvas.toDataURL('image/png');
+  link.click();
+}
+
+// events
+document.getElementById('downloadBtn').addEventListener('click', downloadCanvas);
+document.getElementById('redrawBtn').addEventListener('click', drawPoster);
+
+// initial draw
+window.addEventListener('load', drawPoster);
+</script>
+</body>
+</html>

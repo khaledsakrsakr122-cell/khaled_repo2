@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="ar">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>كارت انتخابي - تصميم 2 (كلاسيك ذهبي)</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;800&display=swap');
+
+body {
+  font-family: "Cairo", Arial, sans-serif;
+  background:#faf7f3;
+  padding:30px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  min-height:100vh;
+}
+
+.card {
+  width:760px;
+  max-width:96%;
+  background:linear-gradient(180deg,#fffaf1,#fff6e6);
+  border-radius:18px;
+  box-shadow:0 18px 50px rgba(0,0,0,0.12);
+  overflow:hidden;
+  direction:rtl;
+  border:6px solid #e6ceb0;
+  display:flex;
+}
+
+.side-gold {
+  width:220px;
+  background:linear-gradient(180deg,#c79c2f,#f1d37a);
+  padding:18px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:12px;
+}
+.side-gold img {
+  width:120px;
+  height:120px;
+  border-radius:50%;
+  object-fit:contain;
+  border:4px solid rgba(255,255,255,0.35);
+}
+
+.center {
+  flex:1;
+  padding:30px 28px;
+  display:flex;
+  flex-direction:column;
+  gap:16px;
+}
+
+.h1 {
+  font-size:20px;
+  font-weight:800;
+  color:#2b2b2b;
+  text-align:center;
+  margin-bottom:10px;
+}
+.h2 {
+  color:#4d4d4d;
+  font-weight:700;
+  text-align:center;
+  font-size:16px;
+}
+
+.coin {
+  width:96px;
+  height:96px;
+  border-radius:50%;
+  overflow:hidden;
+  border:6px solid rgba(255,255,255,0.18);
+}
+
+.row {
+  display:flex;
+  gap:16px;
+  align-items:stretch;
+  justify-content:center;
+  margin-top:16px;
+}
+
+.info-block {
+  background:rgba(20,20,20,0.03);
+  padding:16px;
+  border-radius:10px;
+  flex:1;
+  text-align:center;
+}
+
+.info-block p {
+  margin:6px 0 0;
+  font-weight:700;
+  color:#2b2b2b;
+  font-size:15px;
+}
+
+.photo {
+  margin-top:20px;
+  border-radius:12px;
+  overflow:hidden;
+  height:400px; /* تكبير الصورة */
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  background:#fff;
+}
+.photo img {
+  width:100%;
+  height:100%;
+  object-fit:contain; /* الصورة تملأ الإطار بالكامل */
+}
+
+.footer {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  margin-top:20px;
+  color:#6b5b40;
+  font-weight:700;
+}
+
+
+
+@media(max-width:720px){
+  .card {flex-direction:column}
+  .side-gold {width:100%;flex-direction:row;padding:10px;gap:10px}
+}
+</style>
+</head>
+<body>
+<div class="card" dir="rtl">
+  <div class="side-gold">
+    <div class="coin"><img src="number.webp" alt="1"></div>
+    <div style="text-align:center">
+      <div style="font-weight:900;font-size:20px;color:#2b2b2b">خالد صقر</div>
+      <div style="font-weight:700;color:#3b3b3b;font-size:13px">مرشح مجلس النواب</div>
+      <div style="margin-top:6px;color:#2b2b2b;font-weight:800">رمز: القلم</div>
+    </div>
+  </div>
+  <div class="center">
+    <div class="h1">ادعم مرشحك في انتخابات مجلس النواب 2025</div>
+    <div class="h2">الدائرة: أبو المطامير - النوبارية - وادى النطرون</div>
+    <div class="row">
+      <div class="info-block">
+        <h3>الرقم الانتخابي</h3>
+        <p>1</p>
+      </div>
+      <div class="info-block">
+        <h3>الرمز</h3>
+        <p>القلم</p>
+      </div>
+    </div>
+    <div class="photo">
+      <img src="Khaled.jpg" alt="candidate">
+    </div>
+    <div class="footer">
+      <div><img src="Khaled_logo.jpg" style="height:70px;border-radius:6px"></div>
+      <div><img src="egypt.jfif"      style="height:70px;border-radius:6px"></div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>بطاقة دعم مرشح مجلس النواب</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.12/cropper.min.css">
+  <style>
+    body {
+      text-align: center;
+      font-family: 'Cairo', sans-serif;
+      direction: rtl;
+      background-color: #f0f0f0;
+      margin: 0;
+      padding: 20px;
+    }
+    .container {
+      margin: auto;
+      max-width: 1080px;
+      background: #fff;
+      padding: 20px;
+      border-radius: 10px;
+    }
+    .hidden { display: none; }
+    #preview {
+      width: 300px;
+      height: 300px;
+      margin: 10px auto;
+      overflow: hidden;
+      border: 1px solid #ccc;
+    }
+    #preview img { max-width: 100%; display:block; margin:auto; }
+    #finalCanvas {
+      border: 1px solid #ccc;
+      display: none;
+      max-width: 100%;
+      margin-top: 20px;
+    }
+    #downloadBtn, #goToPageBtn {
+      display: none;
+      margin: 10px 10px;
+      font-size: 18px;
+      text-decoration: none;
+      background-color: #4CAF50;
+      color: #fff;
+      padding: 10px 20px;
+      border-radius: 5px;
+    }
+    #downloadBtn:hover, #goToPageBtn:hover {
+      background-color: #45a049;
+    }
+    input[type="text"] {
+      font-size: 18px;
+      padding: 8px;
+      width: 60%;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      text-align: center;
+    }
+    input[type="file"] {
+      font-size: 16px;
+    }
+    h2 { margin: 0 0 12px 0; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>ادعم مرشحك في انتخابات مجلس النواب 2025</h2>
+    <!-- candidate top image (will be drawn inside canvas) -->
+    <img src="Khaled.jpg" alt="صورة المرشح" style="max-width:100%; height:auto; display:none;">
+    <br><br>
+    <input type="text" id="nameInput" placeholder="اكتب اسمك هنا">
+    <br><br>
+    <input type="file" id="imageInput" accept="image/*">
+    <br><br>
+    <div id="cropperContainer" class="hidden">
+      <h3>قص صورتك</h3>
+      <div id="preview">
+        <img id="imagePreview" alt="معاينة">
+      </div>
+      <button id="cropBtn">اعتماد القص</button>
+    </div>
+    <button id="generateBtn" class="hidden">إنشاء كارت الدعم</button>
+    <canvas id="finalCanvas" width="1080" height="1350"></canvas>
+    <br>
+    <a id="downloadBtn" download="khaled_card.png">تحميل الكارت</a>
+    <a id="goToPageBtn" href="https://www.facebook.com/profile.php?id=61578096533832&mibextid=ZbWKwL" target="_blank">زيارة صفحتنا</a>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.12/cropper.min.js"></script>
+  <script>
+    let cropper;
+    let croppedImageData;
+    const imageInput = document.getElementById('imageInput');
+    const cropperContainer = document.getElementById('cropperContainer');
+    const imagePreview = document.getElementById('imagePreview');
+    const cropBtn = document.getElementById('cropBtn');
+    const generateBtn = document.getElementById('generateBtn');
+    const finalCanvas = document.getElementById('finalCanvas');
+    const downloadBtn = document.getElementById('downloadBtn');
+    const goToPageBtn = document.getElementById('goToPageBtn');
+    const nameInput = document.getElementById('nameInput');
+
+    imageInput.addEventListener('change', function() {
+      const file = this.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        imagePreview.src = e.target.result;
+        cropperContainer.classList.remove('hidden');
+        if (cropper) cropper.destroy();
+        cropper = new Cropper(imagePreview, {
+          aspectRatio: 1,
+          viewMode: 2
+        });
+      };
+      reader.readAsDataURL(file);
+    });
+
+    cropBtn.addEventListener('click', function() {
+      if (!cropper) return;
+      const canvas = cropper.getCroppedCanvas({ width: 300, height: 300 });
+      croppedImageData = canvas.toDataURL('image/png');
+      cropperContainer.classList.add('hidden');
+      generateBtn.classList.remove('hidden');
+    });
+
+    generateBtn.addEventListener('click', function() {
+      if (!nameInput.value.trim()) {
+        alert("من فضلك اكتب اسمك");
+        return;
+      }
+      const ctx = finalCanvas.getContext('2d');
+
+      // Images to draw
+      const candidateImg = new Image();
+      candidateImg.src = "Khaled.jpg";
+      const logoImg = new Image();
+      logoImg.src = "Khaled_logo.jpg";
+      const numberImg = new Image();
+      numberImg.src = "number.webp";
+      const penImg = new Image();
+      penImg.src = "pen.jfif";
+      const userImg = new Image();
+      userImg.src = croppedImageData;
+
+      let loaded = 0;
+      const imgs = [candidateImg, logoImg, numberImg, penImg, userImg];
+      imgs.forEach(img => {
+        img.onload = () => {
+          loaded++;
+          if (loaded === imgs.length) drawFinal(ctx, candidateImg, logoImg, numberImg, penImg, userImg);
+        };
+        img.onerror = () => {
+          // still try to draw when errors happen
+          loaded++;
+          if (loaded === imgs.length) drawFinal(ctx, candidateImg, logoImg, numberImg, penImg, userImg);
+        };
+      });
+    });
+
+    function drawFinal(ctx, candidateImg, logoImg, numberImg, penImg, userImg) {
+      const W = finalCanvas.width;
+      const H = finalCanvas.height;
+      ctx.clearRect(0,0,W,H);
+
+      // white background
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0,0,W,H);
+
+      // draw candidate top image (cover width, limited height)
+      const topImgH = 320;
+      ctx.drawImage(candidateImg, 0, 0, W, topImgH);
+
+      // draw logo centered slightly below top
+      const logoW = 220;
+      const logoH = Math.round(logoW * (logoImg.height / (logoImg.width || 1)));
+      const logoX = (W - logoW) / 2;
+      const logoY = topImgH - 60;
+      ctx.drawImage(logoImg, logoX, logoY, logoW, logoH);
+
+      // Candidate text block under top image
+      ctx.fillStyle = "#003366";
+      ctx.textAlign = "center";
+      ctx.font = "bold 36px Cairo, sans-serif";
+      ctx.fillText("خالد صقر", W/2, topImgH + 60);
+      ctx.font = "24px Cairo, sans-serif";
+      ctx.fillText("مرشح مجلس النواب 2025", W/2, topImgH + 100);
+      ctx.fillText("دائرة: أبو المطامير - النوبارية - وادى النطرون", W/2, topImgH + 140);
+
+      // user circular image in middle
+      const circleRadius = 160;
+      const imageX = (W - circleRadius*2) / 2;
+      const imageY = topImgH + 180;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(imageX + circleRadius, imageY + circleRadius, circleRadius, 0, Math.PI*2);
+      ctx.closePath();
+      ctx.clip();
+      // draw user image to fit circle
+      // maintain aspect fill
+      const ux = imageX;
+      const uy = imageY;
+      ctx.drawImage(userImg, ux, uy, circleRadius*2, circleRadius*2);
+      ctx.restore();
+
+      // user name under circle
+      ctx.fillStyle = "#003366";
+      ctx.lineWidth = 4;
+      ctx.font = "bold 42px Cairo, sans-serif";
+      ctx.strokeStyle = "#ffffff";
+      ctx.textAlign = "center";
+      const nameY = imageY + circleRadius*2 + 60;
+      ctx.strokeText(nameInput.value, W/2, nameY);
+      ctx.fillText(nameInput.value, W/2, nameY);
+
+      // bottom area: number and pen icon
+      const bottomY = H - 220;
+      // draw number image left of center
+      const numW = 220;
+      const numH = Math.round(numW * (numberImg.height / (numberImg.width || 1)));
+      const numX = (W/2) - numW - 20;
+      ctx.drawImage(numberImg, numX, bottomY, numW, numH);
+
+      // draw pen icon right of center
+      const penW = 120;
+      const penH = Math.round(penW * (penImg.height / (penImg.width || 1)));
+      const penX = (W/2) + 20;
+      ctx.drawImage(penImg, penX, bottomY + 20, penW, penH);
+
+      // small footer text
+      ctx.fillStyle = "#555";
+      ctx.font = "20px Cairo, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("ادعموا المرشح برقم 1 ورمز القلم", W/2, H - 40);
+
+      // show canvas and enable download
+      finalCanvas.style.display = "block";
+      downloadBtn.style.display = "inline-block";
+      goToPageBtn.style.display = "inline-block";
+      downloadBtn.href = finalCanvas.toDataURL("image/png");
+    }
+  </script>
+</body>
+</html>
